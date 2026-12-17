@@ -91,9 +91,13 @@ MediaErro classificar_situacao(double media, double media_minima,
         return MEDIA_ERRO_NOTA;
     }
 
-    *situacao = media >= media_minima
-                    ? SITUACAO_APROVADO
-                    : SITUACAO_REPROVADO;
+    if (media >= media_minima) {
+        *situacao = SITUACAO_APROVADO;
+    } else if (media >= 5.0 && media < 6.0) {
+        *situacao = SITUACAO_RECUPERACAO;
+    } else {
+        *situacao = SITUACAO_REPROVADO;
+    }
     return MEDIA_SUCESSO;
 }
 

@@ -17,7 +17,8 @@ typedef enum {
 
 typedef enum {
     SITUACAO_REPROVADO = 0,
-    SITUACAO_APROVADO
+    SITUACAO_APROVADO,
+    SITUACAO_RECUPERACAO
 } SituacaoAcademica;
 
 MediaErro calcular_media_simples(const double notas[], size_t quantidade,
