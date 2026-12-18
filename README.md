@@ -1,4 +1,4 @@
-# Calculadora Acadêmica (Nota Certa)
+# Calculadora Acadêmica
 
 Programa de terminal escrito em C que ajuda estudantes a acompanhar suas notas: calcula médias, informa se o aluno está aprovado, em recuperação ou reprovado, e mostra quanto ele precisa tirar nas avaliações que ainda faltam.
 
