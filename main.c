@@ -9,6 +9,7 @@
 
 #include "media.h"
 #include "historico.h"
+#include "projecao.h"
 
 #define MAX_AVALIACOES 50
 #define TAM_ENTRADA 128
