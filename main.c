@@ -480,6 +480,276 @@ static int executar_media_ponderada(void)
 }
 
 /* --------------------------------------------------
+   LEITURA DE CATEGORIAS (PARA PROJECAO E SIMULACAO)
+   -------------------------------------------------- */
+
+#define MAX_CATEGORIAS 10
+
+static void exibir_meta(const char *titulo, const Meta *meta)
+{
+    printf("\n%s:\n", titulo);
+    switch (meta->status) {
+        case META_JA_GARANTIDA:
+            printf("  Meta ja garantida (mesmo tirando 0 no que falta)!\n");
+            break;
+        case META_POSSIVEL:
+            printf("  Nota necessaria em cada avaliacao pendente: %.2f\n",
+                   meta->nota_necessaria);
+            break;
+        case META_IMPOSSIVEL:
+            printf("  Impossivel atingir (nem tirando 10 no que falta).\n");
+            break;
+        default:
+            printf("  Status desconhecido.\n");
+            break;
+    }
+}
+
+static int ler_categorias(
+    Categoria categorias[],
+    Avaliacao matriz_itens[][MAX_AVALIACOES],
+    int *qtd_categorias,
+    int modo_simulacao)
+{
+    EstadoLeitura estado;
+    int c, i;
+
+    estado = ler_inteiro(
+        "Quantidade de categorias (ex: provas, trabalhos) (1 a 10): ",
+        1,
+        MAX_CATEGORIAS,
+        qtd_categorias
+    );
+    if (!verificar_leitura(estado)) {
+        return 0;
+    }
+
+    for (c = 0; c < *qtd_categorias; c++) {
+        char msg[100];
+        int qtd_itens;
+
+        printf("\n--- Categoria %d ---\n", c + 1);
+
+        estado = ler_double(
+            "Peso desta categoria na media final (maior que zero): ",
+            0.0,
+            DBL_MAX,
+            1,
+            &categorias[c].peso_na_media_final
+        );
+        if (!verificar_leitura(estado)) {
+            return 0;
+        }
+
+        estado = ler_inteiro(
+            "Quantidade de avaliacoes nesta categoria (1 a 50): ",
+            1,
+            MAX_AVALIACOES,
+            &qtd_itens
+        );
+        if (!verificar_leitura(estado)) {
+            return 0;
+        }
+
+        categorias[c].quantidade = (size_t)qtd_itens;
+        categorias[c].itens = matriz_itens[c];
+
+        for (i = 0; i < qtd_itens; i++) {
+            int ja_feita;
+
+            printf("  Avaliacao %d:\n", i + 1);
+
+            estado = ler_double(
+                "    Peso dentro da categoria (maior que zero): ",
+                0.0,
+                DBL_MAX,
+                1,
+                &matriz_itens[c][i].peso
+            );
+            if (!verificar_leitura(estado)) {
+                return 0;
+            }
+
+            estado = ler_inteiro(
+                "    Ja foi feita? (1 = Sim, 0 = Nao/Pendente): ",
+                0,
+                1,
+                &ja_feita
+            );
+            if (!verificar_leitura(estado)) {
+                return 0;
+            }
+
+            matriz_itens[c][i].ja_feita = ja_feita;
+
+            if (ja_feita) {
+                snprintf(msg, sizeof(msg),
+                         "    Nota obtida (0 a 10): ");
+                estado = ler_double(
+                    msg,
+                    MEDIA_NOTA_MINIMA,
+                    MEDIA_NOTA_MAXIMA,
+                    0,
+                    &matriz_itens[c][i].nota
+                );
+                if (!verificar_leitura(estado)) {
+                    return 0;
+                }
+            } else if (modo_simulacao) {
+                snprintf(msg, sizeof(msg),
+                         "    Nota hipotetica para simulacao (0 a 10): ");
+                estado = ler_double(
+                    msg,
+                    MEDIA_NOTA_MINIMA,
+                    MEDIA_NOTA_MAXIMA,
+                    0,
+                    &matriz_itens[c][i].nota
+                );
+                if (!verificar_leitura(estado)) {
+                    return 0;
+                }
+            } else {
+                matriz_itens[c][i].nota = 0.0;
+            }
+        }
+    }
+
+    return 1;
+}
+
+/* --------------------------------------------------
+   PROJECAO DE NOTAS (OPCAO 3)
+   -------------------------------------------------- */
+
+static int executar_projecao_notas(void)
+{
+    Categoria categorias[MAX_CATEGORIAS];
+    Avaliacao matriz_itens[MAX_CATEGORIAS][MAX_AVALIACOES];
+    int qtd_categorias;
+    Meta para_aprovacao, para_recuperacao;
+    MediaErro erro;
+    char descricao[TAM_DESCRICAO];
+
+    printf("\n===== NOTA NECESSARIA PARA APROVACAO =====\n");
+
+    if (!ler_categorias(categorias, matriz_itens, &qtd_categorias, 0)) {
+        return 0;
+    }
+
+    erro = projetar_notas(
+        categorias,
+        (size_t)qtd_categorias,
+        &para_aprovacao,
+        &para_recuperacao
+    );
+
+    if (erro != MEDIA_SUCESSO) {
+        printf("Erro na projecao: %s\n", media_descrever_erro(erro));
+        return 1;
+    }
+
+    printf("\n========== RESULTADO DA PROJECAO ==========\n");
+    exibir_meta("Para aprovacao direta (media 6.00)", &para_aprovacao);
+    exibir_meta("Para chegar a recuperacao (media 5.00)", &para_recuperacao);
+    printf("===========================================\n\n");
+
+    snprintf(
+        descricao,
+        sizeof(descricao),
+        "Projecao de notas - Aprovacao: %s",
+        para_aprovacao.status == META_JA_GARANTIDA ? "Garantida" :
+        para_aprovacao.status == META_IMPOSSIVEL   ? "Impossivel" : "Possivel"
+    );
+    historico_registrar(descricao);
+
+    return 1;
+}
+
+/* --------------------------------------------------
+   NOTA NA RECUPERACAO (OPCAO 4)
+   -------------------------------------------------- */
+
+static int executar_nota_recuperacao(void)
+{
+    char descricao[TAM_DESCRICAO];
+
+    printf("\n===== NOTA NECESSARIA NA RECUPERACAO =====\n");
+    printf("Conforme a regra definida, a nota minima fixa na prova de recuperacao eh: %.2f\n",
+           PROJECAO_NOTA_PROVA_RECUPERACAO);
+
+    snprintf(
+        descricao,
+        sizeof(descricao),
+        "Recuperacao - Nota minima fixa: %.2f",
+        PROJECAO_NOTA_PROVA_RECUPERACAO
+    );
+    historico_registrar(descricao);
+
+    return 1;
+}
+
+/* --------------------------------------------------
+   SIMULACAO DE NOTAS FUTURAS (OPCAO 5)
+   -------------------------------------------------- */
+
+static int executar_simulacao_notas(void)
+{
+    Categoria categorias[MAX_CATEGORIAS];
+    Avaliacao matriz_itens[MAX_CATEGORIAS][MAX_AVALIACOES];
+    int qtd_categorias;
+    double media_final;
+    ResultadoProjetado resultado;
+    MediaErro erro;
+    char descricao[TAM_DESCRICAO];
+
+    printf("\n===== SIMULAR NOTAS FUTURAS =====\n");
+
+    if (!ler_categorias(categorias, matriz_itens, &qtd_categorias, 1)) {
+        return 0;
+    }
+
+    erro = simular_notas(
+        categorias,
+        (size_t)qtd_categorias,
+        &media_final,
+        &resultado
+    );
+
+    if (erro != MEDIA_SUCESSO) {
+        printf("Erro na simulacao: %s\n", media_descrever_erro(erro));
+        return 1;
+    }
+
+    printf("\n========== RESULTADO DA SIMULACAO ==========\n");
+    printf("Media final projetada: %.2f\n", media_final);
+    switch (resultado) {
+        case PROJECAO_APROVADO:
+            printf("Resultado: APROVADO!\n");
+            break;
+        case PROJECAO_RECUPERACAO:
+            printf("Resultado: RECUPERACAO.\n");
+            break;
+        case PROJECAO_REPROVADO:
+            printf("Resultado: REPROVADO.\n");
+            break;
+        default:
+            printf("Resultado desconhecido.\n");
+            break;
+    }
+    printf("============================================\n\n");
+
+    snprintf(
+        descricao,
+        sizeof(descricao),
+        "Simulacao de notas - Media: %.2f",
+        media_final
+    );
+    historico_registrar(descricao);
+
+    return 1;
+}
+
+/* --------------------------------------------------
    MENU
    -------------------------------------------------- */
 
@@ -534,15 +804,15 @@ int main(void)
                 break;
 
             case 3:
-                printf("\nFuncionalidade ainda nao integrada.\n");
+                continuar = executar_projecao_notas();
                 break;
 
             case 4:
-                printf("\nFuncionalidade ainda nao integrada.\n");
+                continuar = executar_nota_recuperacao();
                 break;
 
             case 5:
-                printf("\nFuncionalidade ainda nao integrada.\n");
+                continuar = executar_simulacao_notas();
                 break;
 
             case 6:
