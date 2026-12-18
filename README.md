@@ -1,118 +1,118 @@
-# calculadora_academica
+# Calculadora Acadêmica (Nota Certa)
 
-Calculadora acadêmica para trabalho de Aplicações de IA Generativa
+Programa de terminal escrito em C que ajuda estudantes a acompanhar suas notas: calcula médias, informa se o aluno está aprovado, em recuperação ou reprovado, e mostra quanto ele precisa tirar nas avaliações que ainda faltam.
 
+Trabalho T3 da disciplina Aplicações de IA Generativa (1004767), UFSCar, 2026/2. O programa foi desenvolvido com apoio de ferramentas de IA generativa, conforme documentado no relatório do processo.
 
-## Objetivo
+## Funcionalidades
 
-Auxiliar estudantes no cálculo de médias acadêmicas e no planejamento dos estudos, permitindo descobrir quais notas precisam obter nas próximas avaliações para atingir a média desejada.
+- Média simples e média ponderada (até 50 avaliações).
+- Situação acadêmica: **aprovado** (média ≥ 6,0), **recuperação** (5,0 ≤ média < 6,0) ou **reprovado** (média < 5,0).
+- Nota necessária em cada avaliação pendente para aprovação direta e para chegar à recuperação, com categorias (provas, trabalhos etc.) de pesos personalizados. O programa avisa quando a meta já está garantida ou é impossível.
+- Regra da prova de recuperação: nota mínima fixa de 6,0.
+- Simulação de notas futuras.
+- Histórico dos cálculos da sessão (consulta e limpeza).
+- Validação das entradas: notas de 0 a 10, pesos maiores que zero, aceita vírgula ou ponto como separador decimal; texto, entrada vazia e linhas muito longas são rejeitados sem encerrar o programa.
 
-## Funcionalidades previstas
+## Como compilar e executar
 
-- Calcular a média aritmética simples.
-- Calcular a média ponderada.
-- Identificar a situação de aprovação ou reprovação.
-- Calcular a nota ou média necessária nas próximas avaliações.
-- Calcular a nota necessária na recuperação, conforme a regra de cálculo informada.
-- Simular notas futuras e verificar se a média desejada pode ser atingida.
-- Consultar e limpar o histórico de cálculos durante a execução.
-- Validar notas, pesos e opções informados pelo usuário.
+**Requisitos:** Git e um compilador C compatível com C11 (GCC ou Clang). Funciona em Linux, macOS e Windows (por exemplo, com MinGW ou WSL).
 
-## Tecnologias
-
-- Linguagem C: implementação das funcionalidades.
-- GCC ou Clang: compilação do programa.
-- Terminal: interação com o usuário, sem interface gráfica.
-- Git e GitHub: controle de versões e colaboração entre os integrantes.
-- Visual Studio Code: edição do código-fonte.
-- IA generativa: apoio ao planejamento, à implementação, à revisão e aos testes do software.
-
-## Estrutura prevista do projeto
-
-```
-calculadora_academica/
-├── main.c          # Menu principal e fluxo do programa
-├── media.c         # Cálculos de médias
-├── media.h         # Declarações das funções de médias
-├── projecao.c      # Projeção de notas e recuperação
-├── projecao.h      # Declarações das funções de projeção
-├── historico.c     # Registro, consulta e limpeza do histórico
-├── historico.h     # Declarações das funções de histórico
-├── PROJETO.md      # Planejamento, requisitos e arquitetura
-└── README.md       # Descrição e instruções de execução
+```bash
+git clone https://github.com/Rick-Robert/calculadora_academica.git
+cd calculadora_academica
+gcc -std=c11 -Wall -Wextra -Wpedantic main.c media.c historico.c projecao.c -o nota_certa -lm
+./nota_certa
 ```
 
+No Windows, execute `nota_certa.exe` (ou `.\nota_certa.exe` no PowerShell) em vez de `./nota_certa`.
 
-## Como utilizar
+A compilação deve terminar sem erros e sem avisos. Não há dependências externas, apenas a biblioteca padrão de C. O programa não lê nem grava arquivos.
 
-O menu previsto para o programa é:
+## Como usar
+
+Ao iniciar, o programa exibe o menu. Digite o número da opção e pressione Enter:
 
 ```
 ========= NOTA CERTA =========
 
-1 - Calcular média simples
-2 - Calcular média ponderada
-3 - Calcular nota necessária para aprovação
-4 - Calcular nota necessária na recuperação
+1 - Calcular media simples
+2 - Calcular media ponderada
+3 - Calcular nota necessaria para aprovacao
+4 - Calcular nota necessaria na recuperacao
 5 - Simular notas futuras
-6 - Consultar histórico de cálculos
-7 - Limpar histórico
+6 - Consultar historico de calculos
+7 - Limpar historico
 0 - Sair
-
-Digite uma opção:
 ```
 
-O usuário deverá escolher uma opção e informar as notas, os pesos e a média desejada quando solicitados. As notas estarão na escala de 0 a 10 e os pesos deverão ser positivos.
+### Exemplo 1: média simples
 
-### Exemplo de utilização
-
-Considere uma disciplina com três avaliações de pesos iguais, média necessária de 6,0 e notas 7,0 e 5,0 nas duas primeiras avaliações.
-
-Ao selecionar a opção 3 e informar esses valores, o resultado esperado é uma nota necessária de 6,0 na terceira avaliação, pois:
+Digite `1`, informe `3` avaliações e as notas `7`, `5` e `6`. O programa mostra:
 
 ```
-(7 + 5 + 6) / 3 = 6
+Calculo: Media simples
+Media: 6.00
+Situacao: APROVADO!
 ```
 
-Esse exemplo representa um resultado esperado, não um teste de execução já realizado.
+### Exemplo 2: nota necessária (opção 3)
+
+Disciplina com três avaliações de pesos iguais, em que o aluno já tirou 7 e 5. Digite `3` e responda:
+
+| Pergunta | Resposta |
+|---|---|
+| Quantidade de categorias | `1` |
+| Peso da categoria na média final | `1` |
+| Quantidade de avaliações | `3` |
+| Avaliação 1: peso, já feita?, nota | `1`, `1`, `7` |
+| Avaliação 2: peso, já feita?, nota | `1`, `1`, `5` |
+| Avaliação 3: peso, já feita? | `1`, `0` (pendente) |
+
+Resultado: é preciso tirar **6,00** na avaliação pendente para ser aprovado, pois (7 + 5 + 6) / 3 = 6, e **3,00** para chegar à recuperação.
+
+### Outras opções
+
+- **4:** informa a regra da prova de recuperação (nota mínima fixa de 6,00).
+- **5:** igual à opção 3, mas o usuário informa notas hipotéticas para as avaliações pendentes e o programa mostra a média final projetada.
+- **6 e 7:** consultam e limpam o histórico dos cálculos feitos na sessão.
+- **0:** encerra o programa.
+
+## Estrutura do projeto
+
+```
+calculadora_academica/
+├── main.c          # Menu, leitura e validação das entradas, fluxo do programa
+├── media.c / .h    # Médias, validação de notas e pesos, classificação e mensagens de erro
+├── projecao.c / .h # Nota necessária, simulação e metas impossíveis
+├── historico.c / .h# Registro, consulta e limpeza do histórico
+├── calculadora.pdf # Planejamento inicial da equipe
+└── README.md
+```
+
+O `main.c` cuida de toda a interação com o usuário; os demais módulos fazem apenas os cálculos e o armazenamento, e são chamados pelos arquivos de cabeçalho (`.h`).
 
 ## Histórico de cálculos
 
-O módulo de histórico permite armazenar e consultar os resultados dos cálculos realizados durante a execução do programa.
+Os registros ficam em memória (matriz de caracteres): até 100 registros de até 199 caracteres cada. Eles são temporários e desaparecem quando o programa é encerrado. Com o histórico cheio, os cálculos continuam funcionando, mas novos registros não são salvos e o programa avisa.
 
-O armazenamento é realizado por meio de uma matriz de caracteres, com capacidade máxima de 100 registros. Cada registro pode conter até 199 caracteres.
+## Testes
 
-O usuário poderá consultar os cálculos anteriores ou limpar o histórico por meio das opções 6 e 7 do menu, respectivamente.
+Os testes foram manuais, pelo terminal, e estão descritos no relatório do processo: médias e valores de fronteira (5,0 e 6,0), entradas inválidas, projeção de notas, histórico e encerramento. Para repetir um teste sem digitar, use redirecionamento:
 
-Os registros são temporários e não permanecem armazenados após o encerramento do programa.
+```bash
+printf '1\n3\n7\n5\n6\n0\n' | ./nota_certa
+```
 
+## Limitações
 
-### Testes gerais
+- Funciona apenas no terminal, sem interface gráfica.
+- O histórico é mantido só durante a execução e tem capacidade de 100 registros.
+- Os limites de 50 avaliações por categoria e 10 categorias são fixos no código.
+- As médias de 6,0 (aprovação) e 5,0 (recuperação) são fixas e não podem ser alteradas pelo usuário.
+- A média é exibida com duas casas decimais; por isso, uma média de 4,995 aparece como `5.00`, mas é classificada como reprovado.
+- O cálculo não substitui os critérios oficiais da instituição, como frequência mínima.
 
-Após a integração dos módulos, serão verificados:
+## Equipe
 
-- Cálculos de médias simples e ponderadas.
-- Classificação de aprovação e reprovação.
-- Projeções de notas necessárias para aprovação.
-- Cálculos de notas necessárias na recuperação.
-- Simulação de notas futuras.
-- Validação de notas, pesos e opções do menu.
-- Situações de aprovação matematicamente impossível.
-- Integração das funcionalidades com o histórico de cálculos.
-
-Os resultados observados e as eventuais correções serão registrados durante o desenvolvimento.
-
-
-## Limitações previstas
-
-- O programa funciona pelo terminal, sem interface gráfica.
-- O histórico é mantido apenas durante a execução, sem armazenamento permanente.
-- O histórico possui capacidade máxima de 100 registros.
-- Cada descrição de cálculo pode conter até 199 caracteres.
-- O cálculo considera as regras de notas informadas pelo usuário e não substitui os critérios oficiais de aprovação da instituição, como frequência mínima.
-
-
-
-
-
-
+Ellis Morenna Viana Silva, Rick Robert Tomaz Rezende, Anny Santie Aguiar Uno e Carolina Mesquita Lacerda.
